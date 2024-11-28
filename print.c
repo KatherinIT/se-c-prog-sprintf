@@ -28,7 +28,7 @@ static void parse_number(const char *number, int *base, bool *error, int128_t *v
 	}
 
 	// Determine the base based on the prefix (0x, 0b, 0o, or none)
-	if (number[0] == '0')
+	if (*number == '0')
 	{
 		if (tolower(number[1]) == 'x')
 		{
@@ -102,9 +102,10 @@ static void int128_to_string(int128_t value, char *buffer, int base, bool upperc
 	char temp[MAX_OUTPUT_LENGTH] = { 0 };
 	int index = 0;
 
-	bool is_negative = (value.high & 0x8000000000000000ULL) != 0;
-	if (is_negative)
+	bool is_negative = false;
+	if (value.high & 0x8000000000000000ULL)	   // Check if the number is negative (sign bit set)
 	{
+		is_negative = true;
 		value.high = ~value.high;
 		value.low = ~value.low + 1;
 		if (value.low == 0)
