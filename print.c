@@ -6,7 +6,15 @@
 
 #define MAX_OUT_LEN 255
 
-__int128 parse_number(const char *number, int *error)
+// Структура для представления 128-битного числа
+typedef struct
+{
+	long long high;	   // Старшая часть числа
+	long long low;	   // Младшая часть числа
+} int128;
+
+// Функция для разбора строки в 128-битное число
+int128 parse_number(const char *number, int *error)
 {
 	*error = 0;
 	int is_negative = (number[0] == '-');
@@ -33,54 +41,67 @@ __int128 parse_number(const char *number, int *error)
 		}
 	}
 
-	__int128 value = 0;
+	int128 value = { 0, 0 };	// Инициализация старшей и младшей части числа
 	while (*number)
 	{
 		if (isdigit(*number))
 		{
-			value = value * base + (*number - '0');
+			value.low = value.low * base + (*number - '0');
 		}
 		else if (isalpha(*number))
 		{
-			value = value * base + (tolower(*number) - 'a' + 10);
+			value.low = value.low * base + (tolower(*number) - 'a' + 10);
 		}
 		else
 		{
 			*error = 1;
-			return 0;
+			return value;
 		}
 		number++;
 	}
 
+	// Преобразование в отрицательное число
 	if (is_negative)
 	{
-		value = ~value + 1;
+		value.high = -value.high;
+		value.low = -value.low;
 	}
 
 	return value;
 }
 
-void int_to_str(__int128 num, char *buffer, int base, int uppercase)
+// Функция для преобразования 128-битного числа в строку
+void int128_to_str(int128 num, char *buffer, int base, int uppercase)
 {
 	const char *digits = uppercase ? "0123456789ABCDEF" : "0123456789abcdef";
-	char temp[129];
+	char temp[130];
 	int i = 0;
-	int is_negative = (num < 0 && base == 10);
 
-	if (is_negative)
-		num = -num;
+	// Обработка знака для десятичных чисел
+	if (num.high < 0)
+	{
+		num.high = -num.high;
+		num.low = -num.low;
+		temp[i++] = '-';
+	}
 
+	// Преобразование старшей части числа
 	do
 	{
-		temp[i++] = digits[num % base];
-		num /= base;
-	} while (num > 0);
+		temp[i++] = digits[num.high % base];
+		num.high /= base;
+	} while (num.high > 0);
 
-	if (is_negative)
-		temp[i++] = '-';
+	// Преобразование младшей части числа
+	do
+	{
+		temp[i++] = digits[num.low % base];
+		num.low /= base;
+	} while (num.low > 0);
 
 	temp[i] = '\0';
 
+	// Перевернуть строку
 	int j = 0;
 	while (i > 0)
 	{
@@ -89,6 +110,7 @@ void int_to_str(__int128 num, char *buffer, int base, int uppercase)
 	buffer[j] = '\0';
 }
 
+// Функция для печати 128-битного числа
 void print(char *out_buf, const char *format, const char *number)
 {
 	char temp[129] = { 0 };
@@ -157,14 +179,14 @@ void print(char *out_buf, const char *format, const char *number)
 	}
 
 	int error = 0;
-	__int128 value = parse_number(number, &error);
+	int128 value = parse_number(number, &error);
 	if (error)
 	{
 		fprintf(stderr, "Error: Invalid number\n");
 		return;
 	}
 
-	int_to_str(value, temp, base, uppercase);
+	int128_to_str(value, temp, base, uppercase);
 
 	// Handling alternative format (prefixes for binary, octal, hexadecimal)
 	if (alt_form)
@@ -179,7 +201,7 @@ void print(char *out_buf, const char *format, const char *number)
 
 	// Handling the sign
 	char sign = 0;
-	if (value >= 0)
+	if (value.high >= 0)
 	{
 		if (show_sign)
 			sign = '+';
