@@ -166,16 +166,18 @@ void print(char *out_buf, const char *format, const char *number)
 
 	int_to_str(value, temp, base, uppercase);
 
+	// Handling alternative format (prefixes for binary, octal, hexadecimal)
 	if (alt_form)
 	{
 		if (base == 2)
-			strcpy(prefix, "0b");
+			strcpy(prefix, "0b");	 // binary prefix
 		else if (base == 8)
-			strcpy(prefix, "0");
+			strcpy(prefix, "0");	// octal prefix
 		else if (base == 16)
-			strcpy(prefix, uppercase ? "0X" : "0x");
+			strcpy(prefix, uppercase ? "0X" : "0x");	// hex prefix
 	}
 
+	// Handling the sign
 	char sign = 0;
 	if (value >= 0)
 	{
@@ -190,6 +192,7 @@ void print(char *out_buf, const char *format, const char *number)
 
 	char *res_ptr = out_buf;
 
+	// Padding before the number
 	if (!align_left)
 	{
 		char pad_char = zero_pad ? '0' : ' ';
@@ -199,18 +202,22 @@ void print(char *out_buf, const char *format, const char *number)
 		}
 	}
 
+	// Adding the sign
 	if (sign)
 		*res_ptr++ = sign;
 
+	// Adding the prefix (0b, 0, 0x, etc.)
 	if (prefix[0])
 	{
 		strcpy(res_ptr, prefix);
 		res_ptr += strlen(prefix);
 	}
 
+	// Copying the number
 	strcpy(res_ptr, temp);
 	res_ptr += strlen(temp);
 
+	// Padding after the number
 	if (align_left)
 	{
 		for (int i = 0; i < padding; i++)
