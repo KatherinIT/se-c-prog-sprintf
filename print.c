@@ -109,40 +109,29 @@ void print(char *out_buf, const char *format, const char *number)
 		return;
 	}
 
-	// Process flags
 	while (*p)
 	{
-		switch (*p)
-		{
-		case '-':
+		if (*p == '-')
 			align_left = 1;
-			break;
-		case '+':
+		else if (*p == '+')
 			show_sign = 1;
-			break;
-		case ' ':
+		else if (*p == ' ')
 			space_sign = 1;
-			break;
-		case '0':
+		else if (*p == '0')
 			zero_pad = 1;
-			break;
-		case '#':
+		else if (*p == '#')
 			alt_form = 1;
+		else
 			break;
-		default:
-			break;
-		}
 		p++;
 	}
 
-	// Process width
 	while (isdigit(*p))
 	{
 		width = width * 10 + (*p - '0');
 		p++;
 	}
 
-	// Process specifiers (base types)
 	if (strchr("bodxX", *p))
 	{
 		specifier = *p;
@@ -166,7 +155,6 @@ void print(char *out_buf, const char *format, const char *number)
 		return;
 	}
 
-	// Parse the number
 	int error = 0;
 	__int128 value = parse_number(number, &error);
 	if (error)
@@ -175,10 +163,8 @@ void print(char *out_buf, const char *format, const char *number)
 		return;
 	}
 
-	// Convert the number to a string
 	int_to_str(value, temp, base, uppercase);
 
-	// Handle alternate form (prefixes)
 	if (alt_form)
 	{
 		if (base == 2)
@@ -189,7 +175,6 @@ void print(char *out_buf, const char *format, const char *number)
 			strcpy(prefix, uppercase ? "0X" : "0x");
 	}
 
-	// Handle signs
 	char sign = 0;
 	if (value >= 0)
 	{
@@ -199,14 +184,11 @@ void print(char *out_buf, const char *format, const char *number)
 			sign = ' ';
 	}
 
-	// Calculate the final length and padding
 	int len = strlen(temp) + strlen(prefix) + (sign ? 1 : 0);
 	int padding = (width > len) ? width - len : 0;
 
-	// Pointer to the result buffer
 	char *res_ptr = out_buf;
 
-	// Add padding (if any) before the number
 	if (!align_left)
 	{
 		char pad_char = zero_pad ? '0' : ' ';
@@ -216,22 +198,18 @@ void print(char *out_buf, const char *format, const char *number)
 		}
 	}
 
-	// Add sign
 	if (sign)
 		*res_ptr++ = sign;
 
-	// Add the prefix (e.g., "0x", "0b")
 	if (prefix[0])
 	{
-		strncpy(res_ptr, prefix, sizeof(prefix) - 1);
+		strcpy(res_ptr, prefix);
 		res_ptr += strlen(prefix);
 	}
 
-	// Add the number itself
-	strncpy(res_ptr, temp, sizeof(temp) - 1);
+	strcpy(res_ptr, temp);
 	res_ptr += strlen(temp);
 
-	// Add padding (if any) after the number
 	if (align_left)
 	{
 		for (int i = 0; i < padding; i++)
