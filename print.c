@@ -1,14 +1,16 @@
+#include "print.h"
+
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
-#include <ctype.h>
-#include "print.h"
 
 #define MAX_OUT_LEN 255
 
 __int128 parse_number(const char *number, int *error) {
     *error = 0;
     int is_negative = (number[0] == '-');
-    if (is_negative) number++;
+    if (is_negative)
+        number++;
 
     int base = 10;
     if (number[0] == '0') {
@@ -50,14 +52,16 @@ void int_to_str(__int128 num, char *buffer, int base, int uppercase) {
     int i = 0;
     int is_negative = (num < 0 && base == 10);
 
-    if (is_negative) num = -num;
+    if (is_negative)
+        num = -num;
 
     do {
         temp[i++] = digits[num % base];
         num /= base;
     } while (num > 0);
 
-    if (is_negative) temp[i++] = '-';
+    if (is_negative)
+        temp[i++] = '-';
 
     temp[i] = '\0';
 
@@ -88,12 +92,18 @@ void print(char *out_buf, const char *format, const char *number) {
     }
 
     while (*p) {
-        if (*p == '-') align_left = 1;
-        else if (*p == '+') show_sign = 1;
-        else if (*p == ' ') space_sign = 1;
-        else if (*p == '0') zero_pad = 1;
-        else if (*p == '#') alt_form = 1;
-        else break;
+        if (*p == '-')
+            align_left = 1;
+        else if (*p == '+')
+            show_sign = 1;
+        else if (*p == ' ')
+            space_sign = 1;
+        else if (*p == '0')
+            zero_pad = 1;
+        else if (*p == '#')
+            alt_form = 1;
+        else
+            break;
         p++;
     }
 
@@ -104,8 +114,10 @@ void print(char *out_buf, const char *format, const char *number) {
 
     if (strchr("bodxX", *p)) {
         specifier = *p;
-        if (specifier == 'b') base = 2;
-        else if (specifier == 'o') base = 8;
+        if (specifier == 'b')
+            base = 2;
+        else if (specifier == 'o')
+            base = 8;
         else if (specifier == 'x' || specifier == 'X') {
             base = 16;
             uppercase = (specifier == 'X');
@@ -127,17 +139,21 @@ void print(char *out_buf, const char *format, const char *number) {
     int_to_str(value, temp, base, uppercase);
 
     if (alt_form) {
-        if (base == 2) strcpy(prefix, "0b");
-        else if (base == 8) strcpy(prefix, "0");
-        else if (base == 16) strcpy(prefix, uppercase ? "0X" : "0x");
+        if (base == 2)
+            strcpy(prefix, "0b");
+        else if (base == 8)
+            strcpy(prefix, "0");
+        else if (base == 16)
+            strcpy(prefix, uppercase ? "0X" : "0x");
     }
 
     char sign = 0;
     if (value >= 0) {
-        if (show_sign) sign = '+';
-        else if (space_sign) sign = ' ';
+        if (show_sign)
+            sign = '+';
+        else if (space_sign)
+            sign = ' ';
     }
-
 
     int len = strlen(temp) + strlen(prefix) + (sign ? 1 : 0);
     int padding = (width > len) ? width - len : 0;
@@ -151,8 +167,8 @@ void print(char *out_buf, const char *format, const char *number) {
         }
     }
 
-
-    if (sign) *res_ptr++ = sign;
+    if (sign)
+        *res_ptr++ = sign;
 
     if (prefix[0]) {
         strcpy(res_ptr, prefix);
