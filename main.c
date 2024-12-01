@@ -42,4 +42,3 @@ int main(int argc, char *argv[])
 	puts(output);
 	return 0;
 }
-
