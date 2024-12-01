@@ -27,16 +27,6 @@ int main(int argc, char *argv[])
 		return 1;
 	}
 
-	// Parse the number
-	int128_t value = parse_number(number);
-
-	// Check if the result is invalid (error marker in result.bytes[0])
-	if (value.bytes[0] == 0xFF)
-	{
-		// Invalid number encountered, return with error status
-		return 1;
-	}
-
 	print(output, format, number);
 
 	puts(output);

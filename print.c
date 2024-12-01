@@ -43,7 +43,6 @@ int128_t parse_number(const char *str)
 		str++;
 	}
 
-	// Check for base prefix: hex, binary, octal
 	if (str[0] == '0' && (str[1] == 'x' || str[1] == 'X'))
 	{
 		base = 16;
@@ -60,26 +59,15 @@ int128_t parse_number(const char *str)
 		str++;
 	}
 
-	// Validate the string based on the base
 	while (*str)
 	{
 		int digit = char_to_digit(*str);
-
-		// For base 10, only allow digits 0-9
-		if (base == 10 && !isdigit(*str))	 // Only digits are valid for base 10
+		if (digit < 0 || digit >= base)
 		{
-			print_error(ERR_INVALID_NUMBER);	// Invalid number for base 10
-			result.bytes[0] = 0xFF;				// Indicating an error (invalid number)
-			return result;						// Return an invalid result
-		}
-		else if (digit < 0 || digit >= base)	// Check if the digit is valid for the specified base
-		{
-			print_error(ERR_INVALID_NUMBER);	// Invalid number for the current base
-			result.bytes[0] = 0xFF;				// Indicating an error (invalid number)
-			return result;						// Return an invalid result
+			print_error(ERR_INVALID_NUMBER);
+			return result;
 		}
 
-		// Perform the actual number conversion
 		int carry = digit;
 		for (int i = 15; i >= 0; --i)
 		{
