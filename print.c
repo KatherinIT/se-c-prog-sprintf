@@ -7,7 +7,7 @@
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
-static int char_to_digit(char c)
+static int convert_char_to_digit(char c)
 {
 	if (isdigit(c))
 		return c - '0';
@@ -18,50 +18,51 @@ static int char_to_digit(char c)
 	return -1;
 }
 
-static void add_one(int128_t *value)
+static void increment_int128(int128_t *num)
 {
 	unsigned char carry = 1;
 	for (int i = 15; i >= 0; --i)
 	{
-		unsigned char result = value->bytes[i] + carry;
-		carry = (result < value->bytes[i]) ? 1 : 0;
-		value->bytes[i] = result;
+		unsigned char result = num->bytes[i] + carry;
+		carry = (result < num->bytes[i]) ? 1 : 0;
+		num->bytes[i] = result;
 	}
 }
 
 int128_t parse_number(const char *str)
 {
-	int128_t result;
-	memset(&result, 0, sizeof(result));
-
+	int128_t result = { 0 };
 	int is_negative = 0;
 	int base = 10;
 
-	if (str[0] == '-')
+	if (*str == '-')
 	{
 		is_negative = 1;
-		str++;
+		++str;
 	}
 
-	if (str[0] == '0' && (str[1] == 'x' || str[1] == 'X'))
+	if (*str == '0')
 	{
-		base = 16;
-		str += 2;
-	}
-	else if (str[0] == '0' && (str[1] == 'b' || str[1] == 'B'))
-	{
-		base = 2;
-		str += 2;
-	}
-	else if (str[0] == '0' && isdigit(str[1]))
-	{
-		base = 8;
-		str++;
+		if (*(str + 1) == 'x' || *(str + 1) == 'X')
+		{
+			base = 16;
+			str += 2;
+		}
+		else if (*(str + 1) == 'b' || *(str + 1) == 'B')
+		{
+			base = 2;
+			str += 2;
+		}
+		else if (isdigit(*(str + 1)))
+		{
+			base = 8;
+			++str;
+		}
 	}
 
 	while (*str)
 	{
-		int digit = char_to_digit(*str);
+		int digit = convert_char_to_digit(*str);
 		if (digit < 0 || digit >= base)
 		{
 			print_error(ERR_INVALID_NUMBER);
@@ -71,12 +72,11 @@ int128_t parse_number(const char *str)
 		int carry = digit;
 		for (int i = 15; i >= 0; --i)
 		{
-			unsigned short cur = result.bytes[i] * base + carry;
-			result.bytes[i] = cur & 0xFF;
-			carry = cur >> 8;
+			unsigned short current = result.bytes[i] * base + carry;
+			result.bytes[i] = current & 0xFF;
+			carry = current >> 8;
 		}
-
-		str++;
+		++str;
 	}
 
 	if (is_negative)
@@ -87,16 +87,16 @@ int128_t parse_number(const char *str)
 	return result;
 }
 
-void negate_int128(int128_t *value)
+void negate_int128(int128_t *num)
 {
 	for (int i = 0; i < 16; ++i)
 	{
-		value->bytes[i] = ~value->bytes[i];
+		num->bytes[i] = ~num->bytes[i];
 	}
-	add_one(value);
+	increment_int128(num);
 }
 
-void to_string(int128_t value, char *buffer, int base)
+void int128_to_string(int128_t value, char *buffer, int base)
 {
 	const char digits[] = "0123456789abcdef";
 	char temp[128] = { 0 };
@@ -115,43 +115,50 @@ void to_string(int128_t value, char *buffer, int base)
 		unsigned int remainder = 0;
 		for (int i = 0; i < 16; ++i)
 		{
-			unsigned short cur = (remainder << 8) | value.bytes[i];
-			value.bytes[i] = cur / base;
-			remainder = cur % base;
+			unsigned short current = (remainder << 8) | value.bytes[i];
+			value.bytes[i] = current / base;
+			remainder = current % base;
 		}
 
 		temp[index--] = digits[remainder];
 
 		int is_zero = 1;
 		for (int i = 0; i < 16; ++i)
+		{
 			if (value.bytes[i] != 0)
+			{
 				is_zero = 0;
+				break;
+			}
+		}
 
 		if (is_zero)
 			break;
 	}
 
 	if (is_negative)
+	{
 		temp[index--] = '-';
+	}
 
 	strcpy(buffer, &temp[index + 1]);
 }
 
-static int ex_strlen(const char *str)
+static int string_length(const char *str)
 {
 	int len = 0;
 	while (str[len] != '\0')
 	{
-		len++;
+		++len;
 	}
 	return len;
 }
 
-static void ex_strappend(char *dest, char c)
+static void append_char_to_string(char *dest, char c)
 {
 	while (*dest)
 	{
-		dest++;
+		++dest;
 	}
 	*dest++ = c;
 	*dest = '\0';
@@ -159,11 +166,10 @@ static void ex_strappend(char *dest, char c)
 
 static void format_number(char *out_buf, int128_t value, int base, const char *flags, int width, char specifier)
 {
+	char formatted[256] = { 0 };
 	char temp[256] = { 0 };
 	char sign = 0;
-	int zero_padding = 0;
-	int left_justify = 0;
-	int prefix = 0;
+	int zero_padding = 0, left_justify = 0, prefix = 0;
 	int is_uppercase = specifier == 'X';
 
 	while (*flags)
@@ -178,10 +184,10 @@ static void format_number(char *out_buf, int128_t value, int base, const char *f
 			left_justify = 1;
 		else if (*flags == '#')
 			prefix = 1;
-		flags++;
+		++flags;
 	}
 
-	to_string(value, temp, base);
+	int128_to_string(value, temp, base);
 
 	char *number = temp;
 	if (temp[0] == '-')
@@ -190,7 +196,7 @@ static void format_number(char *out_buf, int128_t value, int base, const char *f
 		number++;
 	}
 
-	int num_length = ex_strlen(number);
+	int num_length = string_length(number);
 	int total_length = num_length + (sign ? 1 : 0);
 	int prefix_length = 0;
 
@@ -213,13 +219,11 @@ static void format_number(char *out_buf, int128_t value, int base, const char *f
 	total_length += prefix_length;
 	int padding = (width > total_length) ? (width - total_length) : 0;
 
-	char formatted[256] = { 0 };
-
 	if (zero_padding && !left_justify)
 	{
 		if (sign)
 		{
-			ex_strappend(formatted, sign);
+			append_char_to_string(formatted, sign);
 			sign = 0;
 		}
 		if (prefix)
@@ -231,16 +235,20 @@ static void format_number(char *out_buf, int128_t value, int base, const char *f
 			prefix = 0;
 		}
 		for (int i = 0; i < padding; ++i)
-			ex_strappend(formatted, '0');
+		{
+			append_char_to_string(formatted, '0');
+		}
 	}
 	else if (!left_justify)
 	{
 		for (int i = 0; i < padding; ++i)
-			ex_strappend(formatted, ' ');
+		{
+			append_char_to_string(formatted, ' ');
+		}
 	}
 
 	if (sign)
-		ex_strappend(formatted, sign);
+		append_char_to_string(formatted, sign);
 
 	if (prefix)
 	{
@@ -252,9 +260,13 @@ static void format_number(char *out_buf, int128_t value, int base, const char *f
 				strcat(formatted, "0x");
 		}
 		else if (base == 8)
-			ex_strappend(formatted, '0');
+		{
+			append_char_to_string(formatted, '0');
+		}
 		else if (base == 2)
+		{
 			strcat(formatted, "0b");
+		}
 	}
 
 	if (is_uppercase)
@@ -262,7 +274,9 @@ static void format_number(char *out_buf, int128_t value, int base, const char *f
 		for (char *p = number; *p; ++p)
 		{
 			if (*p >= 'a' && *p <= 'f')
+			{
 				*p -= 32;
+			}
 		}
 	}
 
@@ -271,7 +285,9 @@ static void format_number(char *out_buf, int128_t value, int base, const char *f
 	if (left_justify)
 	{
 		for (int i = 0; i < padding; ++i)
-			ex_strappend(formatted, ' ');
+		{
+			append_char_to_string(formatted, ' ');
+		}
 	}
 
 	strcpy(out_buf, formatted);
@@ -293,14 +309,14 @@ void print(char *out_buf, const char *format, const char *number)
 
 	while (*fmt == '+' || *fmt == '-' || *fmt == ' ' || *fmt == '#' || *fmt == '0')
 	{
-		ex_strappend(flags, *fmt);
-		fmt++;
+		append_char_to_string(flags, *fmt);
+		++fmt;
 	}
 
 	while (isdigit(*fmt))
 	{
 		width = width * 10 + (*fmt - '0');
-		fmt++;
+		++fmt;
 	}
 
 	specifier = *fmt;
@@ -324,25 +340,18 @@ void print(char *out_buf, const char *format, const char *number)
 int is_valid_format(const char *format)
 {
 	if (*format != '%')
-	{
 		return 0;
-	}
-	format++;
+
+	++format;
 
 	while (*format == '+' || *format == '-' || *format == ' ' || *format == '#' || *format == '0')
-	{
-		format++;
-	}
+		++format;
 
 	while (isdigit(*format))
-	{
-		format++;
-	}
+		++format;
 
 	if (*format == 'd' || *format == 'x' || *format == 'X' || *format == 'o' || *format == 'b')
-	{
 		return *(format + 1) == '\0';
-	}
 
 	return 0;
 }
@@ -353,7 +362,7 @@ int is_valid_number(const char *number)
 		return 0;
 
 	if (*number == '-' || *number == '+')
-		number++;
+		++number;
 
 	if (*number == '0')
 	{
@@ -362,14 +371,14 @@ int is_valid_number(const char *number)
 		else if (*(number + 1) == 'b' || *(number + 1) == 'B')
 			number += 2;
 		else
-			number++;
+			++number;
 	}
 
 	while (*number)
 	{
 		if (!isdigit(*number) && !strchr("abcdefABCDEF", *number))
 			return 0;
-		number++;
+		++number;
 	}
 
 	return 1;
