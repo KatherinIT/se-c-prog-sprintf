@@ -1,4 +1,3 @@
-
 #include "errors.h"
 #include "print.h"
 
@@ -25,16 +24,6 @@ int main(int argc, char *argv[])
 	if (!is_valid_number(number))
 	{
 		print_error(ERR_INVALID_NUMBER);
-		return 1;
-	}
-
-	// Parse the number
-	my_int128 value = parse_number(number);
-
-	// Check if the result is invalid (error marker in result.bytes[0])
-	if (value.bytes[0] == 0xFF)
-	{
-		// Invalid number encountered, return with error status
 		return 1;
 	}
 
